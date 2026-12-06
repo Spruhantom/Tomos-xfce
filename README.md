@@ -20,7 +20,7 @@ On an Ubuntu/Debian amd64 host:
 
 ```sh
 sudo apt update
-sudo apt install -y git curl sudo tar xorriso grub-common grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd mtools
+sudo apt install -y git curl sudo tar xorriso grub-common grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd mtools librsvg2-bin
 git clone https://github.com/Spruhantom/Tomos-xfce.git
 cd Tomos-xfce
 bash build.sh check
