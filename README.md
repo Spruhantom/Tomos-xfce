@@ -18,7 +18,7 @@ Ubuntu 24.04+ or Debian 13+, amd64, sudo access and internet connection.
 ```sh
 sudo apt-get update
 sudo apt-get install -y git curl sudo debootstrap xorriso grub-common \
-  grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd
+  grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd mtools
 git clone https://github.com/Spruhantom/Tomos-xfce.git
 cd Tomos-xfce
 bash build.sh check
@@ -51,3 +51,4 @@ By default the build fetches the `main` branch of the Hyperland repo and checks 
 2. Verify the original Plymouth logo, TDM greeter, XFCE session, networking and shutdown/reboot.
 3. Add a guided disk installer with explicit disk confirmation, encryption option, rollback-safe GRUB setup and unattended VM tests.
 4. Add hardware boot validation and publish a checksummed release.
+\nLive-session credentials in this bootstrap image are `tomos` / `neon`; change them before using the image beyond testing.\n
