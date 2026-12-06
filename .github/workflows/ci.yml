@@ -1,0 +1,24 @@
+name: TomOS XFCE checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n build.sh lib/common.sh lib/build-live.sh config/chroot-setup.sh tomos-xfce
+      - name: Check XML
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-utils
+          xmllint --noout config/xfce4-panel.xml
+      - name: Check expected upstream references
+        run: |
+          grep -q 'tom-os-hyperland1' README.md
+          grep -q 'tomos-tdm1' README.md
+          grep -q 'branding/plymouth' lib/build-live.sh
+          grep -q 'branding/grub' lib/build-live.sh
