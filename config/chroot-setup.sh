@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
-# The TDM upstream installer is deliberately invoked inside the target root,
-# never on the build host. --no-enable prevents it changing host display managers.
+# Install from the checked-out TDM source in the target root. Never run the
+# installer against the build host. --no-enable leaves service activation to us.
 cd /opt/tomos-tdm
-bash ./install.sh --no-enable
+TDM_SOURCE_DIR=/opt/tomos-tdm bash ./install.sh --no-enable --from-source
 id tomos >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,audio,video,plugdev tomos
-echo 'tomos:neon' | chpasswd
 install -d -m 0755 /etc/tdm
-if [[ ! -f /etc/tdm/greeter.conf ]]; then
 cat > /etc/tdm/greeter.conf <<'CONF'
 theme = neon
 title = TOM OS XFCE
@@ -22,11 +20,7 @@ scale = auto
 clock_format = %H:%M
 date_format = %A %e %B
 CONF
-fi
-# Keep TDM's supported installer/service layout; do not replace its greetd config.
 systemctl enable greetd.service
-systemctl disable lightdm.service 2>/dev/null || true
-# XFCE is the default desktop session selected by TDM.
 install -d /usr/share/xsessions
 cat > /usr/share/xsessions/xfce.desktop <<'DESKTOP'
 [Desktop Entry]
@@ -37,5 +31,10 @@ TryExec=startxfce4
 Type=Application
 DesktopNames=XFCE
 DESKTOP
-plymouth-set-default-theme -R tomos || true
-update-grub || true
+plymouth-set-default-theme -R tomos
+THEME_FILE="$(find /usr/share/tomos/grub-theme -maxdepth 2 -type f \( -name theme.txt -o -name theme.cfg \) | head -n1)"
+if [[ -n "$THEME_FILE" ]]; then
+  sed -i '/^GRUB_THEME=/d' /etc/default/grub
+  printf 'GRUB_THEME="%s"\n' "$THEME_FILE" >> /etc/default/grub
+  update-grub
+fi
