@@ -79,6 +79,15 @@ exit 101
 EOF
 sudo chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
 sudo cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf" 2>/dev/null || true
+# Debian package maintainer scripts need the standard chroot pseudo-filesystems.
+# A writable machine-id file is also required by systemd's post-install script.
+sudo install -d "$ROOTFS/proc" "$ROOTFS/sys" "$ROOTFS/dev" "$ROOTFS/dev/pts" "$ROOTFS/run"
+sudo install -m 0644 /dev/null "$ROOTFS/etc/machine-id"
+sudo mount --bind /dev "$ROOTFS/dev"
+sudo mount --bind /dev/pts "$ROOTFS/dev/pts"
+sudo mount --bind /proc "$ROOTFS/proc"
+sudo mount --bind /sys "$ROOTFS/sys"
+sudo mount --bind /run "$ROOTFS/run"
 sudo cp "$ROOT/config/package-list.txt" "$ROOTFS/tmp/tomos-packages.txt"
 log "Installing the XFCE desktop and shared TomOS system packages."
 sudo chroot "$ROOTFS" /bin/bash -eu -c '
@@ -117,6 +126,7 @@ sudo cp -a "$TDM" "$ROOTFS/opt/tomos-tdm"
 sudo cp "$ROOT/config/chroot-setup.sh" "$ROOTFS/tmp/tomos-chroot-setup.sh"
 sudo chroot "$ROOTFS" /bin/bash /tmp/tomos-chroot-setup.sh
 sudo rm -f "$ROOTFS/tmp/tomos-chroot-setup.sh" "$ROOTFS/tmp/tomos-packages.txt"
+sudo umount "$ROOTFS/run" "$ROOTFS/sys" "$ROOTFS/proc" "$ROOTFS/dev/pts" "$ROOTFS/dev"
 
 log "Preparing the live ISO."
 sudo rm -rf "$ISO"
