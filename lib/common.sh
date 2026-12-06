@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-: "${TOMOS_HYPERLAND_REF:=main}"
 : "${TOMOS_TDM_REF:=main}"
 : "${TOMOS_ARCH:=amd64}"
 : "${TOMOS_SUITE:=resolute}"
