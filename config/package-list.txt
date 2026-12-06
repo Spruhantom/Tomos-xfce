@@ -1,4 +1,4 @@
-# TomOS XFCE package profile: no Hyperland, Hyprland, Caelestia or TomOS disk installer.
+# TomOS XFCE desktop package profile.
 systemd
 systemd-sysv
 systemd-timesyncd
@@ -121,7 +121,7 @@ gvfs-backends
 epiphany-browser
 seahorse
 gnome-keyring
-# Boot, filesystem and encryption utilities (not a TomOS installer).
+# Boot, filesystem and encryption utilities.
 grub-common
 grub2-common
 grub-pc-bin
