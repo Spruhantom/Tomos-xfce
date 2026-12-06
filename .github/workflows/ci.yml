@@ -34,3 +34,29 @@ jobs:
           grep -q 'tomos-tdm1' lib/build-live.sh
           ! grep -q 'tom-os-hyperland1' lib/build-live.sh
           ! grep -q 'tomos-installer' lib/build-live.sh
+
+  iso-build:
+    name: Build bootable ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ISO build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl sudo tar xorriso grub-common grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd mtools librsvg2-bin
+      - name: Validate build prerequisites
+        run: bash build.sh check
+      - name: Build TomOS XFCE ISO
+        run: bash build.sh
+      - name: Upload ISO and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomos-xfce-26.04-amd64-iso
+          path: |
+            out/tomos-xfce-26.04-amd64.iso
+            out/tomos-xfce-26.04-amd64.iso.sha256
+            out/tomos-xfce-sources.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
