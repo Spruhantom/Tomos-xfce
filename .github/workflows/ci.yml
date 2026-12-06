@@ -15,10 +15,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libxml2-utils
-          xmllint --noout config/xfce4-panel.xml
-      - name: Check expected upstream references
+          xmllint --noout config/xfce4-panel.xml config/xfwm4.xml
+      - name: Check XFCE package profile
         run: |
-          grep -q 'tom-os-hyperland1' README.md
-          grep -q 'tomos-tdm1' README.md
-          grep -q 'branding/plymouth' lib/build-live.sh
-          grep -q 'branding/grub' lib/build-live.sh
+          ! grep -Eiq 'hyprland|hypr|caelestia|quickshell|tomos-installer' config/package-list.txt
+          grep -q '^xfce4$' config/package-list.txt
+          grep -q '^xfwm4$' config/package-list.txt
+          grep -q '^xserver-xorg$' config/package-list.txt
+      - name: Check compositor tear-reduction defaults
+        run: |
+          grep -q 'name="use_compositing" type="bool" value="true"' config/xfwm4.xml
+          grep -q 'name="vblank_mode" type="string" value="glx"' config/xfwm4.xml
+          grep -q 'name="unredirect_overlays" type="bool" value="false"' config/xfwm4.xml
+      - name: Check local branding and TDM-only source dependency
+        run: |
+          test -f branding/plymouth/tomos/tomos.script
+          test -f branding/grub/theme.txt
+          grep -q 'tomos-tdm1' lib/build-live.sh
+          ! grep -q 'tom-os-hyperland1' lib/build-live.sh
+          ! grep -q 'tomos-installer' lib/build-live.sh
