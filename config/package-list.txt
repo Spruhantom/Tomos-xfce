@@ -1,4 +1,4 @@
-# TomOS XFCE package profile based on the shared Hyperland Ubuntu 26.04 base.
+# TomOS XFCE package profile: no Hyperland, Hyprland, Caelestia or TomOS disk installer.
 systemd
 systemd-sysv
 systemd-timesyncd
@@ -46,7 +46,11 @@ mesa-vulkan-drivers
 libgl1-mesa-dri
 libegl1
 libgles2
-# XFCE replaces the Hyprland / Quickshell / Caelestia desktop.
+# XFCE desktop and Xorg session.
+xorg
+xserver-xorg
+xserver-xorg-video-all
+xinit
 xfce4
 xfce4-goodies
 xfce4-terminal
@@ -73,7 +77,7 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 polkitd
 pkexec
-# Shared networking, audio and hardware support.
+# Networking, audio and hardware support.
 network-manager
 network-manager-gnome
 wpasupplicant
@@ -91,7 +95,7 @@ lm-sensors
 ufw
 unattended-upgrades
 systemd-zram-generator
-# Shared fonts, icon themes and Plymouth.
+# Fonts, icons and visual customisation.
 fonts-dejavu-core
 fonts-jetbrains-mono
 fonts-font-awesome
@@ -105,7 +109,7 @@ breeze-cursor-theme
 plymouth
 plymouth-themes
 plymouth-label
-# Common desktop applications.
+# Desktop applications and utilities.
 file-roller
 imv
 zathura
@@ -117,16 +121,7 @@ gvfs-backends
 epiphany-browser
 seahorse
 gnome-keyring
-# Virtualisation and installer support shared with Hyperland.
-qemu-system-x86
-qemu-utils
-qemu-guest-agent
-libvirt-daemon-system
-libvirt-clients
-virt-manager
-virtinst
-ovmf
-swtpm
+# Boot, filesystem and encryption utilities (not a TomOS installer).
 grub-common
 grub2-common
 grub-pc-bin
@@ -140,8 +135,7 @@ cryptsetup
 cryptsetup-initramfs
 systemd-cryptsetup
 lvm2
-whiptail
-# TDM runtime.
+# TomOS Display Manager runtime.
 greetd
 cage
 libpam-google-authenticator
