@@ -23,8 +23,8 @@ require_rootless_tools
 [[ $EUID -ne 0 ]] || die "Run as a normal user; the build uses sudo only for target-root operations."
 mkdir -p "$WORK/cache" "$ROOT/out"
 
-# TomOS XFCE is self-contained: no Hyperland, Hyprland, Caelestia or
-# TomOS disk-installer checkout is used. Branding is versioned in this repo.
+# TomOS XFCE is self-contained. Desktop configuration and boot branding
+# are versioned locally in this repository.
 for f in "$BRANDING/plymouth/tomos/tomos.plymouth" "$BRANDING/plymouth/tomos/tomos.script" \
          "$BRANDING/grub/grub.cfg" "$BRANDING/grub/theme.txt" \
          "$BRANDING/artwork/tomos-logo.svg" "$BRANDING/artwork/tomos-grub-bg.svg"; do
