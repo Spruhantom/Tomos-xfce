@@ -74,6 +74,7 @@ sudo tee "$ROOTFS/usr/sbin/policy-rc.d" >/dev/null <<'EOF'
 exit 101
 EOF
 sudo chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
+sudo cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf" 2>/dev/null || true
 sudo cp "$ROOT/config/package-list.txt" "$ROOTFS/tmp/tomos-packages.txt"
 log "Installing XFCE-specific packages into the shared Ubuntu base."
 sudo chroot "$ROOTFS" /bin/bash -eu -c '
