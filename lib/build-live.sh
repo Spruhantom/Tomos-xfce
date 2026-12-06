@@ -117,11 +117,12 @@ KERNEL="$(sudo find "$ROOTFS/boot" -maxdepth 1 -name 'vmlinuz-*' -type f | sort 
 INITRD="$(sudo find "$ROOTFS/boot" -maxdepth 1 -name 'initrd.img-*' -type f | sort -V | tail -n1)"
 [[ -n "$KERNEL" && -n "$INITRD" ]] || die "Kernel/initrd missing after package installation."
 sudo cp "$KERNEL" "$ISO/live/vmlinuz"
-sudo cp "$INITRD" "$ISO/live/initrd"
+sudo cp "$INITRD" "$ISO/live/initrd.img"
 sudo mksquashfs "$ROOTFS" "$ISO/live/filesystem.squashfs" -comp zstd -Xcompression-level 15 -noappend
 sudo cp "$HYPERLAND/branding/grub/grub.cfg" "$ISO/boot/grub/grub.cfg"
-sudo mkdir -p "$ISO/boot/grub/themes/tomos"
+sudo mkdir -p "$ISO/boot/grub/themes/tomos" "$ISO/boot/grub/fonts"
 sudo cp "$HYPERLAND/branding/grub/theme.txt" "$ISO/boot/grub/themes/tomos/theme.txt"
+if [[ -f "$ROOTFS/usr/share/grub/unicode.pf2" ]]; then sudo cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISO/boot/grub/fonts/unicode.pf2"; fi
 sudo cp "$ROOTFS/usr/share/tomos/grub-theme/background.png" "$ISO/boot/grub/themes/tomos/background.png"
 sudo cp "$ROOTFS/usr/share/tomos/grub-theme"/select_*.png "$ISO/boot/grub/themes/tomos/"
 sudo sed -i "s/hyprland live/tomos xfce live/Ig; s/hyprland/tomos xfce/Ig" "$ISO/boot/grub/grub.cfg"
