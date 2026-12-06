@@ -21,7 +21,7 @@ scale = auto
 clock_format = %H:%M
 date_format = %A %e %B
 CONF
-systemctl enable greetd.service
+systemctl --root=/ enable greetd.service
 install -d /usr/share/xsessions
 cat > /usr/share/xsessions/xfce.desktop <<'DESKTOP'
 [Desktop Entry]
