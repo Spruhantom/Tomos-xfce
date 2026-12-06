@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CYAN='\033[1;36m'; PURPLE='\033[1;35m'; RESET='\033[0m'
+clear
+printf "${CYAN}╔══════════════════════════════════════════════════╗\n"
+printf "║              T O M O S   X F C E                 ║\n"
+printf "║          NEON EDITION  ·  BUILD TUI              ║\n"
+printf "╚══════════════════════════════════════════════════╝${RESET}\n"
+printf "\n${PURPLE}  [1]${RESET} Build live ISO\n"
+printf "${PURPLE}  [2]${RESET} Check build dependencies\n"
+printf "${PURPLE}  [3]${RESET} Clean build workspace\n"
+printf "${PURPLE}  [4]${RESET} Open build documentation\n"
+printf "${PURPLE}  [q]${RESET} Quit\n\n"
+read -r -p "  tomos-xfce > " choice
+case "$choice" in
+  1) "$ROOT/build.sh" all ;;
+  2) "$ROOT/build.sh" check ;;
+  3) read -r -p "  Remove generated work files? [y/N] " answer; [[ "$answer" == [yY] ]] && "$ROOT/build.sh" clean ;;
+  4) if command -v less >/dev/null; then less "$ROOT/README.md"; else cat "$ROOT/README.md"; fi ;;
+  q|Q) exit 0 ;;
+  *) printf "Unknown option.\n"; exit 2 ;;
+esac
