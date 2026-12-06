@@ -86,7 +86,7 @@ sudo chroot "$ROOTFS" /bin/bash -eu -c '
   apt-get update
   count="$(apt-cache pkgnames | wc -l)"
   [ "$count" -ge 1000 ] || { echo "Ubuntu package index is empty ($count names)" >&2; exit 1; }
-  xargs -r apt-get install -y --no-install-recommends < /tmp/tomos-packages.txt
+  grep -Ev "^[[:space:]]*(#|$)" /tmp/tomos-packages.txt | xargs -r apt-get install -y --no-install-recommends
   apt-get clean
   rm -rf /var/lib/apt/lists/*
 '
