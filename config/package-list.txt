@@ -10,7 +10,6 @@ xfce4-terminal
 thunar-volman
 network-manager
 network-manager-gnome
-lightdm
 dbus-x11
 sudo
 curl
