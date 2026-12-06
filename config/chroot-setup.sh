@@ -6,6 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 cd /opt/tomos-tdm
 TDM_SOURCE_DIR=/opt/tomos-tdm bash ./install.sh --no-enable --from-source
 id tomos >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,audio,video,plugdev tomos
+printf '%s\\n' 'tomos:neon' | chpasswd
 install -d -m 0755 /etc/tdm
 cat > /etc/tdm/greeter.conf <<'CONF'
 theme = neon
