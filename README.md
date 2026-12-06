@@ -11,7 +11,7 @@ TomOS XFCE is an independent TomOS desktop edition built on the official Ubuntu 
 - Shared Ubuntu kernel, live boot, graphics, audio, networking and hardware support
 - XFCE window-manager compositing configured for GLX VSync
 
-This repository does not fetch or install Hyperland/Hyprland, Caelestia Shell, or the TomOS disk installer. The TomOS boot artwork is stored locally in `branding/`, so the build has no dependency on the Hyperland repository.
+The TomOS boot artwork is stored locally in `branding/`, and the build has no external desktop-environment or installer dependency.
 
 ## Build
 
@@ -38,4 +38,4 @@ XFCE's `xfwm4` compositor is enabled with `vblank_mode=glx` and overlay unredire
 
 ## Validation status
 
-This is a development build pipeline. Shell/XML CI checks do not prove that an ISO boots or that every GPU is tear-free. Run the ISO in BIOS/UEFI QEMU, then test on physical hardware with the TDM login, XFCE session, suspend/resume, multi-monitor output and video playback. No disk installer is included.
+This is a development build pipeline. Shell/XML CI checks do not prove that an ISO boots or that every GPU is tear-free. Run the ISO in BIOS/UEFI QEMU, then test on physical hardware with the TDM login, XFCE session, suspend/resume, multi-monitor output and video playback. This image is a live desktop build, not a disk-installation image.
