@@ -1,0 +1,15 @@
+/* TomOS XFCE: navy surfaces, cyan focus, restrained violet accents. */
+@define-color tomos_bg #0b1020;
+@define-color tomos_panel #111a2e;
+@define-color tomos_cyan #25ddff;
+@define-color tomos_violet #a855f7;
+@define-color tomos_text #e6f7ff;
+@define-color tomos_muted #91a8bd;
+* { -gtk-secondary-caret-color: @tomos_cyan; }
+window, dialog, .background { background-color: @tomos_bg; color: @tomos_text; }
+headerbar, .titlebar, menubar, toolbar { background-color: @tomos_panel; color: @tomos_text; border-color: alpha(@tomos_cyan, .25); }
+button { background-image: none; background-color: #17243b; color: @tomos_text; border: 1px solid alpha(@tomos_cyan, .42); border-radius: 7px; }
+button:hover { background-color: #203653; border-color: @tomos_cyan; }
+button:checked, button:focus, entry:focus { border-color: @tomos_cyan; box-shadow: 0 0 0 1px alpha(@tomos_cyan, .35); }
+entry, textview, spinbutton { background-color: #080e1b; color: @tomos_text; border: 1px solid #29405c; }
+label:disabled { color: @tomos_muted; }

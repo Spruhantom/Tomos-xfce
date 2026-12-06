@@ -1,0 +1,12 @@
+PRETTY_NAME="TomOS XFCE 1.0 (neon)"
+NAME="TomOS"
+VERSION_ID="1.0"
+VERSION="1.0 (neon)"
+VERSION_CODENAME=neon
+ID=tomos
+ID_LIKE="debian ubuntu"
+HOME_URL="https://github.com/Spruhantom/Tomos-xfce"
+SUPPORT_URL="https://github.com/Spruhantom/Tomos-xfce/issues"
+BUG_REPORT_URL="https://github.com/Spruhantom/Tomos-xfce/issues"
+LOGO=tomos
+ANSI_COLOR="0;36"

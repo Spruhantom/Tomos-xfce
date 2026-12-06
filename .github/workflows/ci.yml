@@ -1,0 +1,62 @@
+name: TomOS XFCE checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n build.sh lib/common.sh lib/build-live.sh config/chroot-setup.sh tomos-xfce
+      - name: Check XML
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-utils
+          xmllint --noout config/xfce4-panel.xml config/xfwm4.xml
+      - name: Check XFCE package profile
+        run: |
+          ! grep -Eiq 'hyprland|hypr|caelestia|quickshell|tomos-installer' config/package-list.txt
+          grep -q '^xfce4$' config/package-list.txt
+          grep -q '^xfwm4$' config/package-list.txt
+          grep -q '^xserver-xorg$' config/package-list.txt
+      - name: Check compositor tear-reduction defaults
+        run: |
+          grep -q 'name="use_compositing" type="bool" value="true"' config/xfwm4.xml
+          grep -q 'name="vblank_mode" type="string" value="glx"' config/xfwm4.xml
+          grep -q 'name="unredirect_overlays" type="bool" value="false"' config/xfwm4.xml
+      - name: Check local branding and TDM-only source dependency
+        run: |
+          test -f branding/plymouth/tomos/tomos.script
+          test -f branding/grub/theme.txt
+          grep -q 'tomos-tdm1' lib/build-live.sh
+          ! grep -q 'tom-os-hyperland1' lib/build-live.sh
+          ! grep -q 'tomos-installer' lib/build-live.sh
+
+  iso-build:
+    name: Build bootable ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ISO build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl sudo tar xorriso grub-common grub-pc-bin grub-efi-amd64-bin squashfs-tools rsync zstd mtools librsvg2-bin
+      - name: Validate build prerequisites
+        run: bash build.sh check
+      - name: Build TomOS XFCE ISO
+        run: bash build.sh
+      - name: Upload ISO and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomos-xfce-26.04-amd64-iso
+          path: |
+            out/tomos-xfce-26.04-amd64.iso
+            out/tomos-xfce-26.04-amd64.iso.sha256
+            out/tomos-xfce-sources.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
