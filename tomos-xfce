@@ -14,9 +14,9 @@ printf "${PURPLE}  [4]${RESET} Open build documentation\n"
 printf "${PURPLE}  [q]${RESET} Quit\n\n"
 read -r -p "  tomos-xfce > " choice
 case "$choice" in
-  1) "$ROOT/build.sh" all ;;
-  2) "$ROOT/build.sh" check ;;
-  3) read -r -p "  Remove generated work files? [y/N] " answer; [[ "$answer" == [yY] ]] && "$ROOT/build.sh" clean ;;
+  1) bash "$ROOT/build.sh" all ;;
+  2) bash "$ROOT/build.sh" check ;;
+  3) read -r -p "  Remove generated work files? [y/N] " answer; [[ "$answer" == [yY] ]] && bash "$ROOT/build.sh" clean ;;
   4) if command -v less >/dev/null; then less "$ROOT/README.md"; else cat "$ROOT/README.md"; fi ;;
   q|Q) exit 0 ;;
   *) printf "Unknown option.\n"; exit 2 ;;
