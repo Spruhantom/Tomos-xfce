@@ -90,6 +90,17 @@ sudo install -d "$ROOTFS/etc/xdg/gtk-3.0" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-per
 sudo install -m 0644 "$ROOT/config/gtk.css" "$ROOTFS/etc/xdg/gtk-3.0/gtk.css"
 sudo install -m 0644 "$ROOT/config/xfce4-panel.xml" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 sudo cp -a "$PLYMOUTH_SRC/tomos/." "$ROOTFS/usr/share/plymouth/themes/tomos"
+# Render the original Hyperland SVG assets into the filenames referenced by its themes.
+ART="$HYPERLAND/branding/artwork"
+[[ -f "$ART/tomos-logo.svg" ]] || die "Hyperland logo artwork is missing."
+sudo rsvg-convert -w 512 -h 512 "$ART/tomos-logo.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/logo.png"
+sudo rsvg-convert -w 720 -h 4 "$ART/plymouth-bar.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/bar-bg.png"
+sudo rsvg-convert -w 120 -h 18 "$ART/plymouth-scan.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/scan.png"
+sudo rsvg-convert -w 1920 -h 1080 "$ART/tomos-grub-bg.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/background.png"
+for spec in c:48x48 n:48x8 s:48x8 e:8x48 w:8x48 nw:8x8 ne:8x8 sw:8x8 se:8x8; do
+  name="${spec%%:*}"; dim="${spec#*:}"
+  sudo rsvg-convert -w "${dim%x*}" -h "${dim#*x}" "$HYPERLAND/branding/grub/select.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/select_$name.png"
+done
 sudo cp -a "$GRUB_SRC/." "$ROOTFS/usr/share/tomos/grub-theme"
 sudo rm -f "$ROOTFS/tmp/tomos-packages.txt"
 sudo cp "$HYPERLAND/branding/issue" "$ROOTFS/etc/issue"
@@ -108,14 +119,12 @@ INITRD="$(sudo find "$ROOTFS/boot" -maxdepth 1 -name 'initrd.img-*' -type f | so
 sudo cp "$KERNEL" "$ISO/live/vmlinuz"
 sudo cp "$INITRD" "$ISO/live/initrd"
 sudo mksquashfs "$ROOTFS" "$ISO/live/filesystem.squashfs" -comp zstd -Xcompression-level 15 -noappend
-cat > "$ISO/boot/grub/grub.cfg" <<'GRUB'
-set timeout=5
-set default=0
-menuentry "TomOS XFCE (Live)" {
-  linux /live/vmlinuz boot=live components quiet splash username=tomos hostname=tomos-xfce
-  initrd /live/initrd
-}
-GRUB
+sudo cp "$HYPERLAND/branding/grub/grub.cfg" "$ISO/boot/grub/grub.cfg"
+sudo mkdir -p "$ISO/boot/grub/themes/tomos"
+sudo cp "$HYPERLAND/branding/grub/theme.txt" "$ISO/boot/grub/themes/tomos/theme.txt"
+sudo cp "$ROOTFS/usr/share/tomos/grub-theme/background.png" "$ISO/boot/grub/themes/tomos/background.png"
+sudo cp "$ROOTFS/usr/share/tomos/grub-theme"/select_*.png "$ISO/boot/grub/themes/tomos/"
+sudo sed -i "s/hyprland live/tomos xfce live/Ig; s/hyprland/tomos xfce/Ig" "$ISO/boot/grub/grub.cfg"
 sudo grub-mkrescue -o "$OUT" "$ISO"
 sha256sum "$OUT" > "$OUT.sha256"
 log "ISO created: $OUT"
