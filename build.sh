@@ -5,4 +5,4 @@ cd "$ROOT"
 source "$ROOT/lib/common.sh"
 require_rootless_tools
 mkdir -p "$ROOT/out" "$ROOT/work"
-exec "$ROOT/lib/build-live.sh" "$@"
+exec bash "$ROOT/lib/build-live.sh" "$@"
