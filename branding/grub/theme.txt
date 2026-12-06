@@ -42,5 +42,5 @@ terminal-border: "0"
     align = "center"
     color = "#17556d"
     font = "Unifont Regular 16"
-    text = "tomos 1.0 neon   |   xfce live"
+    text = "TomOS XFCE 1.0 neon   |   live system"
 }
