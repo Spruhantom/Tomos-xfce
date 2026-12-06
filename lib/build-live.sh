@@ -5,8 +5,8 @@ MODE="${1:-all}"
 WORK="$ROOT/work"
 ROOTFS="$WORK/rootfs"
 ISO="$WORK/iso"
-HYPERLAND="$WORK/tom-os-hyperland1"
 TDM="$WORK/tomos-tdm1"
+BRANDING="$ROOT/branding"
 OUT="$ROOT/out/tomos-xfce-26.04-amd64.iso"
 TOMOS_RELEASE="${TOMOS_RELEASE:-26.04}"
 TOMOS_SUITE="${TOMOS_SUITE:-resolute}"
@@ -20,22 +20,27 @@ case "$MODE" in
   *) die "Usage: bash build.sh [all|check|clean]" ;;
 esac
 require_rootless_tools
-[[ $EUID -ne 0 ]] || die "Run as a normal user; the build uses sudo only for debootstrap and chroot operations."
+[[ $EUID -ne 0 ]] || die "Run as a normal user; the build uses sudo only for target-root operations."
 mkdir -p "$WORK/cache" "$ROOT/out"
-log "Fetching official TomOS branding and TDM sources."
-if [[ ! -d "$HYPERLAND/.git" ]]; then git clone --filter=blob:none --no-checkout https://github.com/Spruhantom/tom-os-hyperland1.git "$HYPERLAND"; fi
-git -C "$HYPERLAND" fetch --depth=1 origin "$TOMOS_HYPERLAND_REF"
-git -C "$HYPERLAND" checkout --detach FETCH_HEAD
-if [[ ! -d "$TDM/.git" ]]; then git clone --filter=blob:none --no-checkout https://github.com/Spruhantom/tomos-tdm1.git "$TDM"; fi
-git -C "$TDM" fetch --depth=1 origin "$TOMOS_TDM_REF"
+
+# TomOS XFCE is self-contained: no Hyperland, Hyprland, Caelestia or
+# TomOS disk-installer checkout is used. Branding is versioned in this repo.
+for f in "$BRANDING/plymouth/tomos/tomos.plymouth" "$BRANDING/plymouth/tomos/tomos.script" \
+         "$BRANDING/grub/grub.cfg" "$BRANDING/grub/theme.txt" \
+         "$BRANDING/artwork/tomos-logo.svg" "$BRANDING/artwork/tomos-grub-bg.svg"; do
+  [[ -f "$f" ]] || die "Required local TomOS branding file is missing: $f"
+done
+
+log "Fetching TomOS Display Manager source."
+if [[ ! -d "$TDM/.git" ]]; then
+  git clone --filter=blob:none --no-checkout https://github.com/Spruhantom/tomos-tdm1.git "$TDM"
+fi
+git -C "$TDM" fetch --depth=1 origin "${TOMOS_TDM_REF:-main}"
 git -C "$TDM" checkout --detach FETCH_HEAD
-PLYMOUTH_SRC="$HYPERLAND/branding/plymouth"
-GRUB_SRC="$HYPERLAND/branding/grub"
-[[ -d "$PLYMOUTH_SRC" ]] || die "Expected Hyperland Plymouth theme at branding/plymouth; upstream layout changed."
-[[ -d "$GRUB_SRC" ]] || die "Expected Hyperland GRUB theme at branding/grub; upstream layout changed."
+TDM_SHA="$(git -C "$TDM" rev-parse HEAD)"
 [[ -f "$TDM/install.sh" ]] || die "TDM installer is missing."
 
-# Match the Ubuntu Base archive used by tom-os-hyperland1 (not debootstrap).
+# Use the official Ubuntu Base archive as the shared TomOS system foundation.
 if [[ ! -s "$BASE_TAR" ]]; then
   log "Downloading official Ubuntu Base $TOMOS_RELEASE amd64 archive."
   curl -fL --retry 3 -o "$BASE_TAR" "https://cdimage.ubuntu.com/ubuntu-base/releases/$TOMOS_RELEASE/release/$(basename "$BASE_TAR")"
@@ -47,7 +52,6 @@ if [[ ! -f "$ROOTFS/.tomos-base" ]]; then
   sudo touch "$ROOTFS/.tomos-base"
 fi
 
-# Match Hyperland's archive configuration and apt policy.
 ARCHIVE="$TOMOS_MIRROR"
 mirror_reachable(){ curl -fsS -o /dev/null --max-time 15 "$1/dists/$TOMOS_SUITE/InRelease"; }
 if ! mirror_reachable "$ARCHIVE"; then
@@ -76,7 +80,7 @@ EOF
 sudo chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
 sudo cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf" 2>/dev/null || true
 sudo cp "$ROOT/config/package-list.txt" "$ROOTFS/tmp/tomos-packages.txt"
-log "Installing XFCE-specific packages into the shared Ubuntu base."
+log "Installing the XFCE desktop and shared TomOS system packages."
 sudo chroot "$ROOTFS" /bin/bash -eu -c '
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
@@ -86,48 +90,51 @@ sudo chroot "$ROOTFS" /bin/bash -eu -c '
   apt-get clean
   rm -rf /var/lib/apt/lists/*
 '
-log "Applying TomOS neon XFCE configuration."
-sudo install -d "$ROOTFS/etc/xdg/gtk-3.0" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml" "$ROOTFS/usr/share/backgrounds/tomos" "$ROOTFS/usr/share/plymouth/themes" "$ROOTFS/usr/share/tomos/grub-theme"
+
+log "Applying TomOS neon XFCE customisation and tear-reduction settings."
+sudo install -d "$ROOTFS/etc/xdg/gtk-3.0" \
+  "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml" \
+  "$ROOTFS/usr/share/backgrounds/tomos" \
+  "$ROOTFS/usr/share/plymouth/themes/tomos" \
+  "$ROOTFS/usr/share/tomos/grub-theme"
 sudo install -m 0644 "$ROOT/config/gtk.css" "$ROOTFS/etc/xdg/gtk-3.0/gtk.css"
 sudo install -m 0644 "$ROOT/config/xfce4-panel.xml" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-sudo cp -a "$PLYMOUTH_SRC/tomos/." "$ROOTFS/usr/share/plymouth/themes/tomos"
-# Render the original Hyperland SVG assets into the filenames referenced by its themes.
-ART="$HYPERLAND/branding/artwork"
-[[ -f "$ART/tomos-logo.svg" ]] || die "Hyperland logo artwork is missing."
-sudo rsvg-convert -w 512 -h 512 "$ART/tomos-logo.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/logo.png"
-sudo rsvg-convert -w 720 -h 4 "$ART/plymouth-bar.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/bar-bg.png"
-sudo rsvg-convert -w 120 -h 18 "$ART/plymouth-scan.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/scan.png"
-sudo rsvg-convert -w 1920 -h 1080 "$ART/tomos-grub-bg.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/background.png"
+sudo install -m 0644 "$ROOT/config/xfwm4.xml" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+sudo cp -a "$BRANDING/plymouth/tomos/." "$ROOTFS/usr/share/plymouth/themes/tomos/"
+sudo rsvg-convert -w 512 -h 512 "$BRANDING/artwork/tomos-logo.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/logo.png"
+sudo rsvg-convert -w 720 -h 4 "$BRANDING/artwork/plymouth-bar.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/bar-bg.png"
+sudo rsvg-convert -w 120 -h 18 "$BRANDING/artwork/plymouth-scan.svg" -o "$ROOTFS/usr/share/plymouth/themes/tomos/scan.png"
+sudo rsvg-convert -w 1920 -h 1080 "$BRANDING/artwork/tomos-grub-bg.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/background.png"
 for spec in c:48x48 n:48x8 s:48x8 e:8x48 w:8x48 nw:8x8 ne:8x8 sw:8x8 se:8x8; do
   name="${spec%%:*}"; dim="${spec#*:}"
-  sudo rsvg-convert -w "${dim%x*}" -h "${dim#*x}" "$HYPERLAND/branding/grub/select.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/select_$name.png"
+  sudo rsvg-convert -w "${dim%x*}" -h "${dim#*x}" "$BRANDING/grub/select.svg" -o "$ROOTFS/usr/share/tomos/grub-theme/select_$name.png"
 done
-sudo cp -a "$GRUB_SRC/." "$ROOTFS/usr/share/tomos/grub-theme"
-sudo rm -f "$ROOTFS/tmp/tomos-packages.txt"
-sudo cp "$HYPERLAND/branding/issue" "$ROOTFS/etc/issue"
-sudo cp "$HYPERLAND/branding/os-release" "$ROOTFS/etc/os-release"
-sudo cp "$HYPERLAND/branding/os-release" "$ROOTFS/usr/lib/os-release"
+sudo cp "$BRANDING/grub/theme.txt" "$ROOTFS/usr/share/tomos/grub-theme/theme.txt"
+sudo cp "$BRANDING/issue" "$ROOTFS/etc/issue"
+sudo cp "$BRANDING/os-release" "$ROOTFS/etc/os-release"
+sudo cp "$BRANDING/os-release" "$ROOTFS/usr/lib/os-release"
 sudo cp -a "$TDM" "$ROOTFS/opt/tomos-tdm"
 sudo cp "$ROOT/config/chroot-setup.sh" "$ROOTFS/tmp/tomos-chroot-setup.sh"
 sudo chroot "$ROOTFS" /bin/bash /tmp/tomos-chroot-setup.sh
-sudo rm -f "$ROOTFS/tmp/tomos-chroot-setup.sh"
-log "Preparing live ISO filesystem."
+sudo rm -f "$ROOTFS/tmp/tomos-chroot-setup.sh" "$ROOTFS/tmp/tomos-packages.txt"
+
+log "Preparing the live ISO."
 sudo rm -rf "$ISO"
-sudo mkdir -p "$ISO/live" "$ISO/boot/grub"
+sudo mkdir -p "$ISO/live" "$ISO/boot/grub/themes/tomos" "$ISO/boot/grub/fonts"
 KERNEL="$(sudo find "$ROOTFS/boot" -maxdepth 1 -name 'vmlinuz-*' -type f | sort -V | tail -n1)"
 INITRD="$(sudo find "$ROOTFS/boot" -maxdepth 1 -name 'initrd.img-*' -type f | sort -V | tail -n1)"
 [[ -n "$KERNEL" && -n "$INITRD" ]] || die "Kernel/initrd missing after package installation."
 sudo cp "$KERNEL" "$ISO/live/vmlinuz"
 sudo cp "$INITRD" "$ISO/live/initrd.img"
 sudo mksquashfs "$ROOTFS" "$ISO/live/filesystem.squashfs" -comp zstd -Xcompression-level 15 -noappend
-sudo cp "$HYPERLAND/branding/grub/grub.cfg" "$ISO/boot/grub/grub.cfg"
-sudo mkdir -p "$ISO/boot/grub/themes/tomos" "$ISO/boot/grub/fonts"
-sudo cp "$HYPERLAND/branding/grub/theme.txt" "$ISO/boot/grub/themes/tomos/theme.txt"
-if [[ -f "$ROOTFS/usr/share/grub/unicode.pf2" ]]; then sudo cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISO/boot/grub/fonts/unicode.pf2"; fi
+sudo cp "$BRANDING/grub/grub.cfg" "$ISO/boot/grub/grub.cfg"
+sudo cp "$BRANDING/grub/theme.txt" "$ISO/boot/grub/themes/tomos/theme.txt"
 sudo cp "$ROOTFS/usr/share/tomos/grub-theme/background.png" "$ISO/boot/grub/themes/tomos/background.png"
 sudo cp "$ROOTFS/usr/share/tomos/grub-theme"/select_*.png "$ISO/boot/grub/themes/tomos/"
-sudo sed -i "s/hyprland live/tomos xfce live/Ig; s/hyprland/tomos xfce/Ig" "$ISO/boot/grub/grub.cfg"
+if [[ -f "$ROOTFS/usr/share/grub/unicode.pf2" ]]; then sudo cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISO/boot/grub/fonts/unicode.pf2"; fi
+sudo sed -i 's/hyprland live/tomos xfce live/Ig; s/hyprland/tomos xfce/Ig' "$ISO/boot/grub/grub.cfg"
 sudo grub-mkrescue -o "$OUT" "$ISO"
 sha256sum "$OUT" > "$OUT.sha256"
+printf 'tdm=%s\n' "$TDM_SHA" > "$ROOT/out/tomos-xfce-sources.txt"
 log "ISO created: $OUT"
-log "Build completion is not a boot-test result. Validate in QEMU before USB use."
+log "Build completion is not a boot-test result. Validate on real graphics drivers before release."
