@@ -7,7 +7,11 @@ ROOTFS="$WORK/rootfs"
 ISO="$WORK/iso"
 HYPERLAND="$WORK/tom-os-hyperland1"
 TDM="$WORK/tomos-tdm1"
-OUT="$ROOT/out/tomos-xfce-26.10-amd64.iso"
+OUT="$ROOT/out/tomos-xfce-26.04-amd64.iso"
+TOMOS_RELEASE="${TOMOS_RELEASE:-26.04}"
+TOMOS_SUITE="${TOMOS_SUITE:-resolute}"
+TOMOS_MIRROR="${TOMOS_MIRROR:-http://archive.ubuntu.com/ubuntu}"
+BASE_TAR="$WORK/cache/ubuntu-base-$TOMOS_RELEASE-base-amd64.tar.gz"
 
 case "$MODE" in
   clean) rm -rf "$WORK"; log "Build workspace removed."; exit 0 ;;
@@ -17,7 +21,7 @@ case "$MODE" in
 esac
 require_rootless_tools
 [[ $EUID -ne 0 ]] || die "Run as a normal user; the build uses sudo only for debootstrap and chroot operations."
-mkdir -p "$WORK" "$ROOT/out"
+mkdir -p "$WORK/cache" "$ROOT/out"
 log "Fetching official TomOS branding and TDM sources."
 if [[ ! -d "$HYPERLAND/.git" ]]; then git clone --filter=blob:none --no-checkout https://github.com/Spruhantom/tom-os-hyperland1.git "$HYPERLAND"; fi
 git -C "$HYPERLAND" fetch --depth=1 origin "$TOMOS_HYPERLAND_REF"
@@ -26,31 +30,71 @@ if [[ ! -d "$TDM/.git" ]]; then git clone --filter=blob:none --no-checkout https
 git -C "$TDM" fetch --depth=1 origin "$TOMOS_TDM_REF"
 git -C "$TDM" checkout --detach FETCH_HEAD
 PLYMOUTH_SRC="$HYPERLAND/branding/plymouth"
-GRUB_SRC="$HYPERLAND/branding/grub-theme"
+GRUB_SRC="$HYPERLAND/branding/grub"
 [[ -d "$PLYMOUTH_SRC" ]] || die "Expected Hyperland Plymouth theme at branding/plymouth; upstream layout changed."
-[[ -d "$GRUB_SRC" ]] || die "Expected Hyperland GRUB theme at branding/grub-theme; upstream layout changed."
+[[ -d "$GRUB_SRC" ]] || die "Expected Hyperland GRUB theme at branding/grub; upstream layout changed."
 [[ -f "$TDM/install.sh" ]] || die "TDM installer is missing."
 
-if [[ ! -d "$ROOTFS/etc" ]]; then
-  log "Creating Ubuntu $TOMOS_SUITE amd64 root filesystem."
-  sudo debootstrap --arch="$TOMOS_ARCH" --variant=minbase "$TOMOS_SUITE" "$ROOTFS" "$TOMOS_MIRROR"
+# Match the Ubuntu Base archive used by tom-os-hyperland1 (not debootstrap).
+if [[ ! -s "$BASE_TAR" ]]; then
+  log "Downloading official Ubuntu Base $TOMOS_RELEASE amd64 archive."
+  curl -fL --retry 3 -o "$BASE_TAR" "https://cdimage.ubuntu.com/ubuntu-base/releases/$TOMOS_RELEASE/release/$(basename "$BASE_TAR")"
 fi
-log "Installing XFCE, live boot and graphics stack into the image."
+if [[ ! -f "$ROOTFS/.tomos-base" ]]; then
+  sudo rm -rf "$ROOTFS"
+  sudo mkdir -p "$ROOTFS"
+  sudo tar --no-same-owner -xzf "$BASE_TAR" -C "$ROOTFS"
+  sudo touch "$ROOTFS/.tomos-base"
+fi
+
+# Match Hyperland's archive configuration and apt policy.
+ARCHIVE="$TOMOS_MIRROR"
+mirror_reachable(){ curl -fsS -o /dev/null --max-time 15 "$1/dists/$TOMOS_SUITE/InRelease"; }
+if ! mirror_reachable "$ARCHIVE"; then
+  for candidate in ${TOMOS_MIRROR_FALLBACKS-"http://mirrors.edge.kernel.org/ubuntu http://azure.archive.ubuntu.com/ubuntu"}; do
+    if mirror_reachable "$candidate"; then log "Using reachable mirror $candidate"; ARCHIVE="$candidate"; break; fi
+  done
+fi
+sudo rm -f "$ROOTFS"/etc/apt/sources.list.d/*.sources "$ROOTFS/etc/apt/sources.list"
+sudo install -d "$ROOTFS/etc/apt/sources.list.d" "$ROOTFS/etc/apt/apt.conf.d"
+sudo tee "$ROOTFS/etc/apt/sources.list.d/tomos.sources" >/dev/null <<EOF
+Types: deb
+URIs: $ARCHIVE
+Suites: $TOMOS_SUITE ${TOMOS_SUITE}-updates ${TOMOS_SUITE}-security
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+EOF
+sudo tee "$ROOTFS/etc/apt/apt.conf.d/99tomos" >/dev/null <<'EOF'
+APT::Sandbox::User "root";
+Acquire::Retries "3";
+DPkg::Options { "--force-confdef"; "--force-confold"; };
+EOF
+sudo tee "$ROOTFS/usr/sbin/policy-rc.d" >/dev/null <<'EOF'
+#!/bin/sh
+exit 101
+EOF
+sudo chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
 sudo cp "$ROOT/config/package-list.txt" "$ROOTFS/tmp/tomos-packages.txt"
+log "Installing XFCE-specific packages into the shared Ubuntu base."
 sudo chroot "$ROOTFS" /bin/bash -eu -c '
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
+  count="$(apt-cache pkgnames | wc -l)"
+  [ "$count" -ge 1000 ] || { echo "Ubuntu package index is empty ($count names)" >&2; exit 1; }
   xargs -r apt-get install -y --no-install-recommends < /tmp/tomos-packages.txt
   apt-get clean
-  rm -f /tmp/tomos-packages.txt
+  rm -rf /var/lib/apt/lists/*
 '
 log "Applying TomOS neon XFCE configuration."
 sudo install -d "$ROOTFS/etc/xdg/gtk-3.0" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml" "$ROOTFS/usr/share/backgrounds/tomos" "$ROOTFS/usr/share/plymouth/themes" "$ROOTFS/usr/share/tomos/grub-theme"
 sudo install -m 0644 "$ROOT/config/gtk.css" "$ROOTFS/etc/xdg/gtk-3.0/gtk.css"
 sudo install -m 0644 "$ROOT/config/xfce4-panel.xml" "$ROOTFS/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-sudo cp -a "$PLYMOUTH_SRC/." "$ROOTFS/usr/share/plymouth/themes/tomos"
+sudo cp -a "$PLYMOUTH_SRC/tomos/." "$ROOTFS/usr/share/plymouth/themes/tomos"
 sudo cp -a "$GRUB_SRC/." "$ROOTFS/usr/share/tomos/grub-theme"
-sudo cp "$ROOT/config/issue" "$ROOTFS/etc/issue"
+sudo rm -f "$ROOTFS/tmp/tomos-packages.txt"
+sudo cp "$HYPERLAND/branding/issue" "$ROOTFS/etc/issue"
+sudo cp "$HYPERLAND/branding/os-release" "$ROOTFS/etc/os-release"
+sudo cp "$HYPERLAND/branding/os-release" "$ROOTFS/usr/lib/os-release"
 sudo cp -a "$TDM" "$ROOTFS/opt/tomos-tdm"
 sudo cp "$ROOT/config/chroot-setup.sh" "$ROOTFS/tmp/tomos-chroot-setup.sh"
 sudo chroot "$ROOTFS" /bin/bash /tmp/tomos-chroot-setup.sh
