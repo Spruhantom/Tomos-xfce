@@ -11,7 +11,7 @@ log(){ printf '\033[1;36m[TOMOS XFCE]\033[0m %s\n' "$*"; }
 die(){ printf '\033[1;31m[ERROR]\033[0m %s\n' "$*" >&2; exit 1; }
 require_rootless_tools(){
   local missing=() tool
-  for tool in git curl sudo debootstrap xorriso mksquashfs mkswap; do
+  for tool in git curl sudo debootstrap xorriso grub-mkrescue mksquashfs rsync sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
   done
   (("${#missing[@]}" == 0)) || die "Missing host tools: ${missing[*]}. See README.md."
