@@ -1,18 +1,17 @@
 # TomOS XFCE
 
-TomOS XFCE is the XFCE edition of TomOS, built from the **same official Ubuntu Base 26.04 archive and apt setup as TomOS Hyperland**. It shares the base system while replacing the Hyprland/Quickshell desktop profile with XFCE.
+TomOS XFCE is an independent TomOS desktop edition built on the official Ubuntu Base 26.04 amd64 archive. It uses XFCE 4, Xorg and TomOS Display Manager (TDM).
 
-## Shared foundation
+## Included
 
-- Official Ubuntu Base 26.04 amd64 archive from cdimage.ubuntu.com
-- Ubuntu Resolute apt suite and Hyperland-style mirror fallback
-- Shared kernel, live boot, graphics, audio, networking, hardware and utility packages
-- Original Plymouth boot logo/theme and GRUB artwork from [tom-os-hyperland1](https://github.com/Spruhantom/tom-os-hyperland1)
-- TomOS Display Manager from [tomos-tdm1](https://github.com/Spruhantom/tomos-tdm1)
+- XFCE 4 desktop, Thunar, Whisker menu and XFCE panel/settings
+- TomOS neon GTK styling, panel layout, icons and fonts
+- Locally versioned TomOS logo, Plymouth animation and GRUB artwork
+- TDM login manager
+- Shared Ubuntu kernel, live boot, graphics, audio, networking and hardware support
+- XFCE window-manager compositing configured for GLX VSync
 
-## XFCE edition changes
-
-The package profile replaces Hyprland, Quickshell, Caelestia and their Wayland-only tools with XFCE 4, Thunar, Whisker menu, XFCE panel/session/settings, X11 session support and GTK applications. Common base utilities and hardware support remain shared.
+This repository does not fetch or install Hyperland/Hyprland, Caelestia Shell, or the TomOS disk installer. The TomOS boot artwork is stored locally in `branding/`, so the build has no dependency on the Hyperland repository.
 
 ## Build
 
@@ -27,12 +26,16 @@ bash build.sh check
 bash build.sh
 ```
 
-The ISO is written to `out/tomos-xfce-26.04-amd64.iso` with a SHA-256 manifest. The build caches the official Ubuntu Base archive and fetches the Hyperland and TDM source repositories. Pin `TOMOS_HYPERLAND_REF` and `TOMOS_TDM_REF` to immutable commit SHAs for reproducible release builds.
+The ISO is written to `out/tomos-xfce-26.04-amd64.iso` with a SHA-256 manifest. The build downloads the official Ubuntu Base archive and fetches only the TDM source repository. Pin `TOMOS_TDM_REF` to an immutable commit SHA for reproducible release builds.
 
-## Neon TUI
+## Neon build TUI
 
-Run `bash tomos-xfce` for the neon terminal build menu. The TUI invokes the same build script.
+Run `bash tomos-xfce` for the terminal build menu. It can build the ISO, check host dependencies, clean generated work files and open this documentation.
+
+## Screen tearing
+
+XFCE's `xfwm4` compositor is enabled with `vblank_mode=glx` and overlay unredirection disabled. This requests GLX vertical synchronisation and avoids a common tearing path. The result depends on the GPU driver and Xorg stack; validate with Intel, AMD and NVIDIA hardware before claiming universal tear-free operation. If a driver does not support GLX sync correctly, a tested driver-specific fallback may be required.
 
 ## Validation status
 
-The root filesystem now uses the same Ubuntu Base archive approach as Hyperland, with a separate XFCE package manifest. The full ISO still needs to be built and tested in BIOS and UEFI QEMU before release. A guided disk installer is a later milestone; this build process does not write to host disks.
+This is a development build pipeline. Shell/XML CI checks do not prove that an ISO boots or that every GPU is tear-free. Run the ISO in BIOS/UEFI QEMU, then test on physical hardware with the TDM login, XFCE session, suspend/resume, multi-monitor output and video playback. No disk installer is included.
